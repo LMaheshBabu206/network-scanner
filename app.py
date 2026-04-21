@@ -2,7 +2,7 @@ from io import BytesIO
 
 from flask import Flask, jsonify, render_template, request, send_file
 
-from scanner import scan_network, scan_ports
+from scanner import get_local_subnet, scan_network, scan_ports
 from report_export import build_report_payload
 
 app = Flask(__name__)
@@ -10,21 +10,26 @@ app = Flask(__name__)
 
 @app.route("/")
 def dashboard():
-    return render_template("index.html")
+    return render_template("index.html", default_subnet=get_local_subnet())
 
 
 @app.route("/scan-network", methods=["GET", "POST"])
 def scan_local_network():
-    subnet = request.args.get("subnet", "192.168.1.0/24")
+    subnet = request.args.get("subnet")
     if request.is_json:
         payload = request.get_json(silent=True) or {}
         subnet = payload.get("subnet", subnet)
+
+    if not subnet:
+        subnet = get_local_subnet()
 
     try:
         results = scan_network(subnet)
         return jsonify({"success": True, "subnet": subnet, "results": results})
     except ValueError as exc:
         return jsonify({"success": False, "error": str(exc)}), 400
+    except RuntimeError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 503
 
 
 @app.route("/scan-ports", methods=["GET", "POST"])
@@ -42,6 +47,8 @@ def scan_open_ports():
         return jsonify({"success": True, "ip": ip_address, "results": results})
     except ValueError as exc:
         return jsonify({"success": False, "error": str(exc)}), 400
+    except RuntimeError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 503
 
 
 @app.route("/download-report", methods=["POST"])

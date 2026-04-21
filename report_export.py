@@ -38,11 +38,9 @@ def _build_network_report(export_format: str, data: dict[str, Any]) -> tuple[str
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["ip", "open_port_count", "open_ports"])
+    writer.writerow(["hostname", "ip", "mac"])
     for device in results:
-        open_ports = device.get("open_ports", [])
-        port_values = ", ".join(str(item.get("port")) for item in open_ports)
-        writer.writerow([device.get("ip", ""), len(open_ports), port_values])
+        writer.writerow([device.get("hostname", "Unknown Device"), device.get("ip", ""), device.get("mac", "")])
     return output.getvalue(), f"{filename_base}.csv", "text/csv"
 
 

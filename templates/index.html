@@ -5,92 +5,445 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Network Scanner Dashboard</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <style>
-      body {
-        background:
-          radial-gradient(circle at top left, rgba(79, 70, 229, 0.22), transparent 30%),
-          radial-gradient(circle at top right, rgba(20, 184, 166, 0.18), transparent 22%),
-          linear-gradient(180deg, #08111f 0%, #0d1728 100%);
-        min-height: 100vh;
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(52, 211, 153, 0.5) rgba(15, 23, 42, 0.3);
       }
 
-      .hero-card,
-      .panel-card {
-        background: rgba(9, 18, 33, 0.9);
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.34);
+      *::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
+      *::-webkit-scrollbar-track {
+        background: rgba(15, 23, 42, 0.3);
+      }
+
+      *::-webkit-scrollbar-thumb {
+        background: rgba(52, 211, 153, 0.5);
+        border-radius: 4px;
+      }
+
+      :root {
+        --panel-bg: rgba(8, 16, 30, 0.85);
+        --panel-border: rgba(148, 163, 184, 0.2);
+        --accent: #34d399;
+        --accent-strong: #22c55e;
+        --accent-light: #6ee7b7;
+        --danger-accent: #ef4444;
+        --warning-accent: #f59e0b;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 20% 10%, rgba(59, 130, 246, 0.25), transparent 35%),
+          radial-gradient(circle at 80% 0%, rgba(16, 185, 129, 0.2), transparent 28%),
+          radial-gradient(circle at 50% 100%, rgba(139, 92, 246, 0.15), transparent 50%),
+          linear-gradient(180deg, #06101d 0%, #0b1727 100%);
+        position: relative;
+        overflow-x: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      body::before {
+        content: '';
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: 
+          radial-gradient(circle at 25% 25%, rgba(52, 211, 153, 0.03) 0%, transparent 50%),
+          radial-gradient(circle at 75% 75%, rgba(59, 130, 246, 0.03) 0%, transparent 50%);
+        pointer-events: none;
+        z-index: -1;
+      }
+
+      .glass-card {
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+        box-shadow: 
+          0 28px 64px rgba(0, 0, 0, 0.34),
+          inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      .glass-card:hover {
+        border-color: rgba(148, 163, 184, 0.35);
+        box-shadow: 
+          0 32px 72px rgba(0, 0, 0, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.15);
       }
 
       .hero-badge {
         letter-spacing: 0.12em;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
       }
 
-      .device-item {
-        cursor: pointer;
-        transition: transform 0.15s ease, background-color 0.15s ease;
-      }
-
-      .device-item:hover {
-        transform: translateY(-1px);
-      }
-
-      .result-table thead th {
-        white-space: nowrap;
+      .hero-badge::before {
+        content: '⚡';
+        font-size: 1.1em;
       }
 
       .muted-code {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-family: 'JetBrains Mono', 'Fira Code', 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-size: 0.95em;
+        letter-spacing: 0.02em;
       }
 
-      .sidebar-panel {
-        position: sticky;
-        top: 1.5rem;
-      }
-
-      .open-row {
-        background-color: rgba(25, 135, 84, 0.18) !important;
-      }
-
-      .download-spinner {
+      .scan-button .spinner-border,
+      .scan-network-button .spinner-border,
+      .download-button .spinner-border {
         display: none;
       }
 
-      .is-loading .download-spinner {
+      .is-loading .spinner-border {
         display: inline-block;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.6; }
+      }
+
+      .device-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        animation: slideIn 0.5s ease-out;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .device-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(52, 211, 153, 0.1) 0%, transparent 100%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+      }
+
+      .device-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(52, 211, 153, 0.6);
+        box-shadow: 0 12px 28px rgba(52, 211, 153, 0.15);
+      }
+
+      .device-card:hover::before {
+        opacity: 1;
+      }
+
+      .device-card.is-selected {
+        border-color: var(--accent-strong);
+        background: rgba(34, 197, 94, 0.08);
+        box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.3), 0 20px 40px rgba(34, 197, 94, 0.15);
+      }
+
+      .device-card.is-selected::before {
+        opacity: 1;
+      }
+
+      .open-row {
+        background: rgba(34, 197, 94, 0.1) !important;
+        border-left: 3px solid var(--accent-strong);
+      }
+
+      .section-label {
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: rgba(52, 211, 153, 0.8);
+      }
+
+      .table {
+        font-size: 0.95rem;
+      }
+
+      .table thead th {
+        white-space: nowrap;
+        border-color: rgba(148, 163, 184, 0.15);
+        font-weight: 600;
+        color: rgba(148, 163, 184, 0.9);
+      }
+
+      .table tbody tr {
+        transition: all 0.2s ease;
+      }
+
+      .status-pill {
+        min-height: 1.5rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .badge {
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .btn {
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.1);
+        transition: left 0.3s ease;
+      }
+
+      .btn:hover::before {
+        left: 100%;
+      }
+
+      .btn-success {
+        background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+        border: none;
+      }
+
+      .btn-success:hover {
+        background: linear-gradient(135deg, var(--accent-strong), var(--accent-light));
+        box-shadow: 0 8px 24px rgba(34, 197, 94, 0.3);
+      }
+
+      .btn-outline-info {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .btn-outline-info:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #000;
+      }
+
+      .form-control, .form-select {
+        background: rgba(15, 23, 42, 0.6);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        color: #fff;
+        transition: all 0.3s ease;
+      }
+
+      .form-control::placeholder {
+        color: rgba(148, 163, 184, 0.5);
+      }
+
+      .form-control:focus, .form-select:focus {
+        background: rgba(15, 23, 42, 0.8);
+        border-color: var(--accent);
+        color: #fff;
+        box-shadow: 0 0 0 0.25rem rgba(52, 211, 153, 0.1);
+      }
+
+      .form-label {
+        font-weight: 600;
+        color: rgba(148, 163, 184, 0.9);
+        font-size: 0.9rem;
+      }
+
+      .input-group > .btn,
+      .input-group > .form-control,
+      .input-group > .form-select {
+        border-color: rgba(148, 163, 184, 0.2);
+      }
+
+      h1, h2, h3, h4, h5, h6 {
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .text-secondary {
+        color: rgba(148, 163, 184, 0.85) !important;
+      }
+
+      .alert {
+        border: none;
+        font-weight: 500;
+      }
+
+      #api-output {
+        font-size: 0.85rem;
+        line-height: 1.5;
+        max-height: 300px;
+        overflow-y: auto;
+        background: rgba(0, 0, 0, 0.4) !important;
+        border-color: rgba(148, 163, 184, 0.2) !important;
+        animation: fadeIn 0.3s ease;
+      }
+
+      .navbar-top {
+        background: linear-gradient(135deg, rgba(8, 16, 30, 0.95), rgba(15, 23, 42, 0.95));
+        border-bottom: 1px solid rgba(52, 211, 153, 0.1);
+        backdrop-filter: blur(10px);
+      }
+
+      .logo-text {
+        background: linear-gradient(135deg, var(--accent), var(--accent-light));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+      }
+
+      .icon-pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+
+      .loading-skeleton {
+        background: linear-gradient(90deg, rgba(148, 163, 184, 0.1), rgba(148, 163, 184, 0.2), rgba(148, 163, 184, 0.1));
+        background-size: 200% 100%;
+        animation: loading 1.5s infinite;
+      }
+
+      @keyframes loading {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+
+      @media (max-width: 768px) {
+        .display-5 {
+          font-size: 2rem;
+        }
+
+        main.container {
+          padding-top: 1rem;
+          padding-bottom: 1rem;
+        }
+
+        .glass-card {
+          margin-bottom: 1.5rem;
+        }
       }
     </style>
   </head>
   <body class="text-light">
+    <nav class="navbar navbar-top sticky-top">
+      <div class="container-fluid d-flex justify-content-between align-items-center py-3">
+        <div class="d-flex align-items-center gap-2">
+          <i class="fas fa-network-wired" style="font-size: 1.5rem; color: var(--accent-strong);"></i>
+          <span class="logo-text">NetScan</span>
+        </div>
+        <div class="status-pill text-info small">
+          <i class="fas fa-circle" style="font-size: 0.4rem; color: var(--accent-strong);"></i>
+          <span>Ready</span>
+        </div>
+      </div>
+    </nav>
+
     <main class="container py-4 py-lg-5">
-      <section class="card hero-card rounded-4 mb-4">
+      <section class="card glass-card rounded-4 mb-4 overflow-hidden">
         <div class="card-body p-4 p-lg-5">
-          <span class="badge text-bg-info text-uppercase hero-badge mb-3">Network Scanner Dashboard</span>
-          <div class="row align-items-end g-4">
+          <div class="row g-4 align-items-end">
             <div class="col-lg-8">
-              <h1 class="display-5 fw-semibold mb-3">Scan the local network, then inspect ports with one click.</h1>
-              <p class="text-secondary-emphasis mb-0">
-                This dashboard uses Bootstrap for styling and the Fetch API to call the Flask backend.
-                Start with a subnet scan, then click any detected device to scan ports 1 through 1024.
+              <span class="badge text-bg-success text-uppercase hero-badge mb-3">
+                Network Reconnaissance Tool
+              </span>
+              <h1 class="display-5 fw-semibold mb-3" style="color: #ffffff;">
+                <i class="fas fa-wifi me-2" style="color: var(--accent);"></i>
+                Discover & Analyze Your Network
+              </h1>
+              <p class="text-secondary mb-0">
+                Perform ARP scans to discover active devices on your network, then deep-dive into port analysis for any host. 
+                Built for reconnaissance, optimized for clarity.
               </p>
             </div>
             <div class="col-lg-4">
-              <div class="sidebar-panel card panel-card rounded-4 p-3">
-                <div class="input-group input-group-lg mb-3">
-                  <input id="subnet" class="form-control" type="text" value="192.168.1.0/24" />
-                  <button id="scan-network-btn" class="btn btn-primary">Scan Network</button>
-                </div>
-                <label class="form-label text-secondary mb-2" for="report-format">Report format</label>
+              <div class="glass-card rounded-4 p-3 p-lg-4">
+                <label class="form-label mb-2" for="subnet">
+                  <i class="fas fa-sitemap me-1" style="color: var(--accent);"></i>
+                  Subnet to Scan
+                </label>
                 <div class="input-group mb-3">
-                  <select id="report-format" class="form-select">
-                    <option value="json">JSON</option>
-                    <option value="csv">CSV</option>
-                  </select>
-                  <button id="download-report-btn" class="btn btn-outline-info" disabled>
-                    <span class="spinner-border spinner-border-sm download-spinner me-2" aria-hidden="true"></span>
-                    Download Report
+                  <span class="input-group-text bg-transparent border-end border-secondary border-opacity-25" style="color: var(--accent-strong);">
+                    <i class="fas fa-shield"></i>
+                  </span>
+                  <input id="subnet" class="form-control" type="text" value="{{ default_subnet }}" placeholder="e.g., 192.168.1.0/24" />
+                  <button id="scan-network-btn" class="btn btn-success scan-network-button">
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                    <span class="button-label">
+                      <i class="fas fa-search me-1"></i>Scan Network
+                    </span>
                   </button>
                 </div>
-                <div id="network-status" class="form-text text-info"></div>
+
+                <label class="form-label mb-2" for="report-format">
+                  <i class="fas fa-file-export me-1" style="color: var(--accent);"></i>
+                  Export Format
+                </label>
+                <div class="input-group mb-3">
+                  <span class="input-group-text bg-transparent border-end border-secondary border-opacity-25" style="color: var(--accent-strong);">
+                    <i class="fas fa-file"></i>
+                  </span>
+                  <select id="report-format" class="form-select">
+                    <option value="json">
+                      <i class="fas fa-code"></i> JSON (Structured Data)
+                    </option>
+                    <option value="csv">
+                      <i class="fas fa-table"></i> CSV (Spreadsheet Compatible)
+                    </option>
+                  </select>
+                  <button id="download-report-btn" class="btn btn-outline-info download-button" disabled>
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                    <span class="button-label">
+                      <i class="fas fa-download me-1"></i>Download
+                    </span>
+                  </button>
+                </div>
+
+                <div id="network-status" class="status-pill text-info small">
+                  <i class="fas fa-circle-notch icon-pulse" style="color: var(--accent-strong);"></i>
+                  <span>Ready to scan</span>
+                </div>
               </div>
             </div>
           </div>
@@ -98,52 +451,86 @@
       </section>
 
       <div class="row g-4">
-        <div class="col-lg-4">
-          <section class="card panel-card rounded-4 h-100">
+        <div class="col-lg-5">
+          <section class="card glass-card rounded-4 h-100">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
-              <h2 class="h5 mb-2">Detected Devices</h2>
-              <p class="text-secondary mb-0">Click an IP address to scan its ports.</p>
+              <div class="d-flex flex-column gap-2">
+                <span class="section-label">
+                  <i class="fas fa-broadcast-tower"></i> Network Scan
+                </span>
+                <div>
+                  <h2 class="h5 mb-2">
+                    <i class="fas fa-server me-2" style="color: var(--accent);"></i>
+                    Detected Devices
+                  </h2>
+                  <p class="text-secondary mb-0">
+                    <small>Click any device to scan its open ports</small>
+                  </p>
+                </div>
+              </div>
             </div>
             <div class="card-body px-4 pb-4">
-              <div id="devices-empty" class="alert alert-secondary mb-3">
-                No devices loaded yet. Run a network scan to populate this list.
+              <div id="devices-empty" class="alert alert-secondary border-0 bg-black bg-opacity-25 text-light mb-3">
+                <i class="fas fa-circle-info me-2"></i>
+                No devices discovered yet. Run a network scan to begin.
               </div>
-              <div id="devices-list" class="list-group"></div>
+              <div id="devices-grid" class="row g-3"></div>
             </div>
           </section>
         </div>
 
-        <div class="col-lg-8">
-          <section class="card panel-card rounded-4 h-100">
+        <div class="col-lg-7">
+          <section class="card glass-card rounded-4 h-100">
             <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
-              <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2">
+              <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
                 <div>
-                  <h2 class="h5 mb-2">Port Scan Results</h2>
+                  <span class="section-label">
+                    <i class="fas fa-door-open"></i> Port Analysis
+                  </span>
+                  <h2 class="h5 mb-2">
+                    <i class="fas fa-plug me-2" style="color: var(--accent);"></i>
+                    Open Ports
+                  </h2>
                   <p class="text-secondary mb-0">
-                    Selected host: <span id="selected-ip" class="muted-code text-info">none</span>
+                    <small>
+                      Selected: <span id="selected-device" class="muted-code text-info" style="font-weight: 500;">none</span>
+                    </small>
                   </p>
                 </div>
-                <div id="ports-status" class="text-info small"></div>
+                <div id="ports-status" class="status-pill text-info small">
+                  <i class="fas fa-spinner"></i>
+                  <span>Ready</span>
+                </div>
               </div>
             </div>
             <div class="card-body px-4 pb-4">
               <div class="table-responsive">
-                <table class="table table-dark table-striped align-middle result-table mb-0">
+                <table class="table table-dark table-striped align-middle mb-0">
                   <thead>
                     <tr>
-                      <th>Port</th>
-                      <th>Status</th>
-                      <th>Service</th>
+                      <th><i class="fas fa-hashtag" style="width: 1rem;"></i> Port</th>
+                      <th><i class="fas fa-signal" style="width: 1rem;"></i> Status</th>
+                      <th><i class="fas fa-tags" style="width: 1rem;"></i> Service</th>
                     </tr>
                   </thead>
                   <tbody id="ports-table-body">
                     <tr>
-                      <td colspan="3" class="text-secondary">Scan a device to display port data.</td>
+                      <td colspan="3" class="text-secondary text-center py-4">
+                        <i class="fas fa-circle-info me-2"></i>
+                        Select a device to display port data.
+                      </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-              <pre id="api-output" class="mt-4 mb-0 bg-black bg-opacity-25 border border-secondary border-opacity-25 rounded-3 p-3 text-light small">Waiting for a scan.</pre>
+
+              <div class="mt-4">
+                <small class="text-secondary d-block mb-2">
+                  <i class="fas fa-code me-1"></i>
+                  API Response
+                </small>
+                <pre id="api-output" class="bg-black bg-opacity-25 border border-secondary border-opacity-25 rounded-3 p-3 text-light small mb-0">Waiting for a scan...</pre>
+              </div>
             </div>
           </section>
         </div>
@@ -170,24 +557,16 @@
       const downloadButton = document.getElementById("download-report-btn");
       const subnetInput = document.getElementById("subnet");
       const reportFormat = document.getElementById("report-format");
-      const devicesList = document.getElementById("devices-list");
+      const devicesGrid = document.getElementById("devices-grid");
       const devicesEmpty = document.getElementById("devices-empty");
-      const selectedIp = document.getElementById("selected-ip");
+      const selectedDevice = document.getElementById("selected-device");
       const portsTableBody = document.getElementById("ports-table-body");
       const apiOutput = document.getElementById("api-output");
       const networkStatus = document.getElementById("network-status");
       const portsStatus = document.getElementById("ports-status");
+
       let lastReport = null;
-
-      function setBusy(button, message, statusEl) {
-        button.disabled = true;
-        statusEl.textContent = message;
-      }
-
-      function setIdle(button, message, statusEl) {
-        button.disabled = false;
-        statusEl.textContent = message;
-      }
+      let selectedCardButton = null;
 
       function showPayload(payload) {
         apiOutput.textContent = JSON.stringify(payload, null, 2);
@@ -197,37 +576,90 @@
         downloadButton.disabled = !enabled;
       }
 
-      function setLoadingState(button, loading) {
+      function setButtonLoading(button, loading, busyLabel) {
+        const label = button.querySelector(".button-label");
+        if (!button.dataset.defaultLabel && label) {
+          button.dataset.defaultLabel = label.textContent.trim();
+        }
+
         button.classList.toggle("is-loading", loading);
         button.disabled = loading;
+
+        if (!label) {
+          return;
+        }
+
+        label.textContent = loading ? busyLabel : button.dataset.defaultLabel;
       }
 
-      function renderDeviceList(devices) {
-        devicesList.innerHTML = "";
+      function setActiveCard(button) {
+        if (selectedCardButton) {
+          selectedCardButton.closest(".device-card")?.classList.remove("is-selected");
+        }
+        selectedCardButton = button;
+        button.closest(".device-card")?.classList.add("is-selected");
+      }
+
+      function renderDevices(devices) {
+        devicesGrid.innerHTML = "";
+
         if (!devices.length) {
           devicesEmpty.classList.remove("d-none");
-          devicesList.innerHTML = '<div class="text-secondary small">No active devices found.</div>';
+          devicesGrid.innerHTML = '<div class="col-12 text-secondary">No active devices found.</div>';
           return;
         }
 
         devicesEmpty.classList.add("d-none");
+
         devices.forEach((device) => {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "list-group-item list-group-item-action list-group-item-dark device-item d-flex justify-content-between align-items-center";
-          button.innerHTML = `
-            <span class="fw-semibold">${device.ip}</span>
-            <span class="badge text-bg-secondary">${device.open_ports.length} open ports</span>
+          const column = document.createElement("div");
+          column.className = "col-12 col-md-6";
+
+          column.innerHTML = `
+            <div class="card glass-card device-card h-100 rounded-4">
+              <div class="card-body d-flex flex-column gap-3">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                  <div class="flex-grow-1">
+                    <div class="text-secondary small mb-1">
+                      <i class="fas fa-computer me-1"></i>Hostname
+                    </div>
+                    <div class="h6 mb-1 text-light">${device.hostname || "Unknown Device"}</div>
+                    <div class="text-secondary small mb-1">
+                      <i class="fas fa-map-marker-alt me-1"></i>IP Address
+                    </div>
+                    <div class="h5 mb-0 muted-code" style="color: var(--accent-light);">${device.ip}</div>
+                  </div>
+                  <span class="badge text-bg-success" style="animation: pulse 2s infinite;">
+                    <i class="fas fa-circle-check me-1"></i>Active
+                  </span>
+                </div>
+                <div class="border-top border-secondary border-opacity-25 pt-3">
+                  <div class="text-secondary small mb-1">
+                    <i class="fas fa-network-wired me-1"></i>MAC Address
+                  </div>
+                  <div class="muted-code text-light small">${device.mac}</div>
+                </div>
+                <button type="button" class="btn btn-outline-info scan-button mt-auto">
+                  <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                  <span class="button-label">
+                    <i class="fas fa-magnifying-glass me-1"></i>Scan Ports
+                  </span>
+                </button>
+              </div>
+            </div>
           `;
-          button.addEventListener("click", () => scanPortsFor(device.ip));
-          devicesList.appendChild(button);
+
+          const button = column.querySelector(".scan-button");
+          button.addEventListener("click", () => scanPortsFor(device.ip, button));
+          devicesGrid.appendChild(column);
         });
       }
 
       function renderPortsTable(ipAddress, openPorts) {
-        selectedIp.textContent = ipAddress;
+        selectedDevice.textContent = ipAddress;
+
         if (!openPorts.length) {
-          portsTableBody.innerHTML = '<tr><td colspan="3" class="text-secondary">No open ports found.</td></tr>';
+          portsTableBody.innerHTML = '<tr><td colspan="3" class="text-secondary text-center py-4"><i class="fas fa-ban me-2"></i>No open ports found.</td></tr>';
           return;
         }
 
@@ -237,9 +669,9 @@
             const service = port.service || SERVICE_MAP[portNumber] || "Unknown";
             return `
               <tr class="open-row">
-                <td>${portNumber}</td>
-                <td><span class="badge text-bg-success">Open</span></td>
-                <td>${service}</td>
+                <td><span class="badge text-bg-warning text-dark"><i class="fas fa-door-open me-1"></i>${portNumber}</span></td>
+                <td><span class="badge text-bg-success"><i class="fas fa-check-circle me-1"></i>Open</span></td>
+                <td><i class="fas fa-tag me-1" style="color: var(--accent);"></i>${service}</td>
               </tr>
             `;
           })
@@ -252,18 +684,29 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         });
-        return response.json();
+
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(payload.error || "Request failed.");
+        }
+
+        return payload;
       }
 
       async function scanNetwork() {
         const subnet = subnetInput.value.trim() || "192.168.1.0/24";
-        setBusy(networkButton, "Scanning network...", networkStatus);
+        setButtonLoading(networkButton, true, "Scanning network...");
+        networkStatus.innerHTML = '<i class="fas fa-spinner icon-pulse me-1"></i><span>Scanning network...</span>';
         setDownloadState(false);
+
         try {
           const payload = await postJson("/scan-network", { subnet });
           showPayload(payload);
+
           if (payload.success) {
-            renderDeviceList(payload.results || []);
+            renderDevices(payload.results || []);
+            portsStatus.innerHTML = '';
+            portsTableBody.innerHTML = '<tr><td colspan="3" class="text-secondary text-center py-4"><i class="fas fa-hand-pointer me-2"></i>Select a device to scan its ports.</td></tr>';
             lastReport = {
               report_type: "network",
               format: reportFormat.value,
@@ -271,25 +714,31 @@
               results: payload.results || [],
             };
             setDownloadState(true);
-            setIdle(networkButton, `Found ${payload.results.length} active device(s).`, networkStatus);
+            const count = payload.results.length;
+            networkStatus.innerHTML = `<i class="fas fa-check-circle" style="color: var(--accent-strong);"></i> Found <strong>${count}</strong> device${count !== 1 ? 's' : ''}`;
           } else {
-            setIdle(networkButton, payload.error || "Network scan failed.", networkStatus);
+            networkStatus.innerHTML = `<i class="fas fa-exclamation-circle" style="color: var(--danger-accent);"></i> ${payload.error || "Network scan failed."}`;
           }
         } catch (error) {
-          setIdle(networkButton, error.message, networkStatus);
+          networkStatus.innerHTML = `<i class="fas fa-times-circle" style="color: var(--danger-accent);"></i> ${error.message}`;
           showPayload({ success: false, error: error.message });
+        } finally {
+          setButtonLoading(networkButton, false, "Scanning network...");
         }
       }
 
-      async function scanPortsFor(ipAddress) {
-        selectedIp.textContent = ipAddress;
-        portsStatus.textContent = "Scanning ports 1-1024...";
-        portsTableBody.innerHTML = '<tr><td colspan="3" class="text-secondary">Scanning...</td></tr>';
+      async function scanPortsFor(ipAddress, button) {
+        setActiveCard(button);
+        selectedDevice.textContent = ipAddress;
+        portsStatus.innerHTML = '<i class="fas fa-spinner icon-pulse me-1"></i><span>Scanning ports 1-1024...</span>';
+        portsTableBody.innerHTML = '<tr><td colspan="3" class="text-secondary text-center py-4"><i class="fas fa-spinner icon-pulse me-2"></i>Scanning...</td></tr>';
         setDownloadState(false);
+        setButtonLoading(button, true, "Scanning...");
 
         try {
           const payload = await postJson("/scan-ports", { ip: ipAddress });
           showPayload(payload);
+
           if (payload.success) {
             renderPortsTable(ipAddress, payload.results || []);
             lastReport = {
@@ -299,15 +748,18 @@
               results: payload.results || [],
             };
             setDownloadState(true);
-            portsStatus.textContent = `Scan complete: ${payload.results.length} open port(s).`;
+            const count = payload.results.length;
+            portsStatus.innerHTML = `<i class="fas fa-check-circle" style="color: var(--accent-strong);"></i> Scan complete: <strong>${count}</strong> open port${count !== 1 ? 's' : ''}`;
           } else {
-            portsStatus.textContent = payload.error || "Port scan failed.";
-            portsTableBody.innerHTML = '<tr><td colspan="3" class="text-danger">Port scan failed.</td></tr>';
+            portsStatus.innerHTML = `<i class="fas fa-exclamation-circle" style="color: var(--danger-accent);"></i> ${payload.error || "Port scan failed."}`;
+            portsTableBody.innerHTML = '<tr><td colspan="3" class="text-danger text-center py-4"><i class="fas fa-times-circle me-2"></i>Port scan failed.</td></tr>';
           }
         } catch (error) {
-          portsStatus.textContent = error.message;
-          portsTableBody.innerHTML = '<tr><td colspan="3" class="text-danger">Port scan failed.</td></tr>';
+          portsStatus.innerHTML = `<i class="fas fa-times-circle" style="color: var(--danger-accent);"></i> ${error.message}`;
+          portsTableBody.innerHTML = '<tr><td colspan="3" class="text-danger text-center py-4"><i class="fas fa-times-circle me-2"></i>Port scan failed.</td></tr>';
           showPayload({ success: false, error: error.message });
+        } finally {
+          setButtonLoading(button, false, "Scanning...");
         }
       }
 
@@ -316,7 +768,8 @@
           return;
         }
 
-        setLoadingState(downloadButton, true);
+        setButtonLoading(downloadButton, true, "Downloading...");
+
         try {
           const response = await fetch("/download-report", {
             method: "POST",
@@ -325,7 +778,7 @@
           });
 
           if (!response.ok) {
-            const errorPayload = await response.json();
+            const errorPayload = await response.json().catch(() => ({}));
             throw new Error(errorPayload.error || "Download failed.");
           }
 
@@ -338,10 +791,12 @@
           anchor.click();
           anchor.remove();
           URL.revokeObjectURL(fileUrl);
+          
+          portsStatus.innerHTML = `<i class="fas fa-check-circle" style="color: var(--accent-strong);"></i> Report downloaded successfully!`;
         } catch (error) {
-          portsStatus.textContent = error.message;
+          portsStatus.innerHTML = `<i class="fas fa-times-circle" style="color: var(--danger-accent);"></i> ${error.message}`;
         } finally {
-          setLoadingState(downloadButton, false);
+          setButtonLoading(downloadButton, false, "Downloading...");
         }
       }
 
